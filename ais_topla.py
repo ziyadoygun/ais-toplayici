@@ -1,12 +1,12 @@
 """AISStream'den izlenen gemilerin son konumunu toplar ve siteye gönderir.
 Ortam değişkenleri: AISSTREAM_KEY (AISStream anahtarı), SITE_SECRET (sitedeki gizli anahtar),
 SITE (örn. https://www.mavivatanharita.com), SURE (dinleme süresi, sn; varsayılan 55)."""
-import asyncio, json, os, sys, time, urllib.request, urllib.parse
+import asyncio, json, os, sys, time, urllib.request, urllib.parse, urllib.error
 import websockets
 
 SITE = os.environ.get("SITE", "https://www.mavivatanharita.com").rstrip("/")
-SECRET = os.environ["SITE_SECRET"]
-KEY = os.environ["AISSTREAM_KEY"]
+SECRET = os.environ["SITE_SECRET"].strip()
+KEY = os.environ["AISSTREAM_KEY"].strip()
 SURE = int(os.environ.get("SURE", "55"))
 WS_URL = os.environ.get("WS_URL", "wss://stream.aisstream.io/v0/stream")
 UA = "MaviVatanHarita-Toplayici/1.0"
@@ -16,8 +16,12 @@ def site_istek(yol, veri=None):
     url = f"{SITE}/wp-json/mv/v1/{yol}?" + urllib.parse.urlencode({"anahtar": SECRET})
     govde = json.dumps(veri).encode() if veri is not None else None
     r = urllib.request.Request(url, data=govde, headers={"User-Agent": UA, "Content-Type": "application/json"})
-    with urllib.request.urlopen(r, timeout=30) as y:
-        return json.loads(y.read().decode())
+    try:
+        with urllib.request.urlopen(r, timeout=30) as y:
+            return json.loads(y.read().decode())
+    except urllib.error.HTTPError as e:
+        print("Site hatası:", e.code, e.read().decode(errors="replace")[:300])
+        raise
 
 
 async def dinle(mmsiler):
