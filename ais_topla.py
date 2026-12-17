@@ -26,7 +26,7 @@ def site_istek(yol, veri=None):
 
 async def dinle(mmsiler):
     bulunan = {}
-    async with websockets.connect(WS_URL, open_timeout=20, max_size=2**22) as ws:
+    async with websockets.connect(WS_URL, open_timeout=30, max_size=2**22) as ws:
         await ws.send(json.dumps({
             "APIKey": KEY,
             "BoundingBoxes": [[[-90, -180], [90, 180]]],
@@ -64,7 +64,7 @@ async def tani(mmsiler):
     """Hiç gemi bulunmadıysa: akış çalışıyor mu, Türkiye çevresinde kaç mesaj geliyor diye 15 sn bakar."""
     toplam, gemiler = 0, set()
     try:
-        async with websockets.connect(WS_URL, open_timeout=20, max_size=2**22) as ws:
+        async with websockets.connect(WS_URL, open_timeout=30, max_size=2**22) as ws:
             await ws.send(json.dumps({"APIKey": KEY, "BoundingBoxes": [[[34, 25], [43, 45]]],
                                       "FilterMessageTypes": ["PositionReport"]}))
             bitis = time.time() + 15
@@ -88,7 +88,16 @@ def main():
     print("İzlenen MMSI:", len(mmsiler))
     if not mmsiler:
         sys.exit("Sitede MMSI listesi boş.")
-    bulunan = asyncio.run(dinle(mmsiler))
+    bulunan, baglandi = {}, False
+    for deneme in range(1, 4):
+        try:
+            bulunan = asyncio.run(dinle(mmsiler)); baglandi = True; break
+        except Exception as e:
+            print(f"Deneme {deneme}/3 başarısız: {e!r}")
+            time.sleep(10)
+    if not baglandi:
+        print("AISStream'e bağlanılamadı (servis yoğun ya da kapalı olabilir). Sonraki turda yeniden denenecek.")
+        return
     print("Konumu alınan gemi:", len(bulunan), list(bulunan))
     if bulunan:
         print("Siteye gönderildi, kabul:", site_istek("gemi-gonder", {"konumlar": bulunan}))
