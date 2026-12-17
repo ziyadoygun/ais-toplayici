@@ -1,0 +1,23 @@
+name: AIS gemi konumları
+on:
+  schedule:
+    - cron: "*/5 * * * *"
+  workflow_dispatch: {}
+concurrency:
+  group: ais
+  cancel-in-progress: false
+jobs:
+  topla:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install websockets
+      - run: python ais_topla.py
+        env:
+          AISSTREAM_KEY: ${{ secrets.AISSTREAM_KEY }}
+          SITE_SECRET: ${{ secrets.SITE_SECRET }}
+          SITE: https://www.mavivatanharita.com
